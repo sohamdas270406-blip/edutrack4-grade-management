@@ -2,13 +2,13 @@
 {% block content %}
 <div class="d-flex justify-content-between mb-3 no-print">
     <a href="{{ url_for('dashboard') if session.get('user_id') else url_for('login') }}" class="btn btn-outline-secondary">Back</a>
-    <button onclick="window.print()" class="btn btn-primary">Print Complete Transcript</button>
+    <button onclick="window.print()" class="btn btn-primary">Print Complete Grade Card</button>
 </div>
 
 <div class="card border-0 shadow-sm p-4 mb-5">
     <div class="text-center border-bottom pb-3 mb-4">
-        <h3 class="fw-bold mb-1">CONSOLIDATED ACADEMIC TRANSCRIPT</h3>
-        <p class="text-muted mb-0">B.Tech 4-Year Degree Programme (Semesters 1–8)</p>
+        <h3 class="fw-bold mb-1">CONSOLIDATED GRADE CARD & ACADEMIC TRANSCRIPT</h3>
+        <p class="text-muted mb-0">B.Tech 4-Year Degree Programme (Semesters 1–8) • 10-Point CBCS Grading System</p>
     </div>
 
     <div class="row mb-4">
@@ -35,18 +35,20 @@
     <div class="mb-4">
         <div class="d-flex justify-content-between bg-light p-2 border border-bottom-0 fw-bold">
             <span>Year {{ sem.year }} — Semester {{ sem.semester }}</span>
-            <span>SGPA: {{ sem.sgpa }} | Credits: {{ sem.credits }} | Result: {{ sem.status }}</span>
+            <span>SGPA: <span class="text-primary">{{ sem.sgpa }}</span> | Credits: {{ sem.credits }} | Result: {{ sem.status }}</span>
         </div>
-        <table class="table table-bordered table-sm mb-0">
-            <thead>
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light">
                 <tr>
                     <th>Code</th>
                     <th>Subject</th>
                     <th class="text-center">Int (30)</th>
                     <th class="text-center">Ext (70)</th>
-                    <th class="text-center">Total</th>
+                    <th class="text-center">Total (100)</th>
                     <th class="text-center">Credits</th>
-                    <th class="text-center">Grade</th>
+                    <th class="text-center">Letter Grade</th>
+                    <th class="text-center">Grade Point</th>
+                    <th class="text-center">Credit Points</th>
                 </tr>
             </thead>
             <tbody>
@@ -56,9 +58,21 @@
                     <td>{{ sub.subject_name }}</td>
                     <td class="text-center">{{ sub.internal }}</td>
                     <td class="text-center">{{ sub.external }}</td>
-                    <td class="text-center fw-bold">{{ sub.total }}</td>
+                    <td class="text-center">{{ sub.total }}</td>
                     <td class="text-center">{{ sub.credits }}</td>
-                    <td class="text-center fw-bold">{{ sub.grade }}</td>
+                    <td class="text-center">
+                        {% if sub.grade in ['O', 'E'] %}
+                            <span class="badge bg-success px-2 py-1">{{ sub.grade }}</span>
+                        {% elif sub.grade in ['A', 'B'] %}
+                            <span class="badge bg-primary px-2 py-1">{{ sub.grade }}</span>
+                        {% elif sub.grade in ['C', 'D'] %}
+                            <span class="badge bg-warning text-dark px-2 py-1">{{ sub.grade }}</span>
+                        {% else %}
+                            <span class="badge bg-danger px-2 py-1">{{ sub.grade }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center fw-bold">{{ sub.grade_point }}</td>
+                    <td class="text-center">{{ sub.credits * sub.grade_point }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -66,13 +80,55 @@
     </div>
     {% endfor %}
 
-    <div class="row mt-3 pt-3 border-top">
+    <div class="row mt-3 pt-3 border-top align-items-center">
         <div class="col-6">
-            <p class="mb-0"><strong>Total Credits Earned:</strong> {{ profile.total_credits }}</p>
+            <p class="mb-1"><strong>Total Credits Earned:</strong> {{ profile.total_credits }}</p>
             <p class="mb-0"><strong>Academic Standing:</strong> {{ profile.overall_status }}</p>
         </div>
         <div class="col-6 text-end">
             <h4 class="mb-0">Cumulative CGPA: <span class="text-primary">{{ profile.cgpa }} / 10.0</span></h4>
+        </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-top">
+        <small class="text-muted d-block fw-bold mb-1">10-Point Grading Scale Legend:</small>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm text-center mb-0" style="font-size: 0.8rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>Marks Range</th>
+                        <th>90–100</th>
+                        <th>80–89</th>
+                        <th>70–79</th>
+                        <th>60–69</th>
+                        <th>50–59</th>
+                        <th>40–49</th>
+                        <th>< 40 or Ext < 28</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold">Letter Grade</td>
+                        <td>O (Outstanding)</td>
+                        <td>E (Excellent)</td>
+                        <td>A (Very Good)</td>
+                        <td>B (Good)</td>
+                        <td>C (Fair)</td>
+                        <td>D (Below Avg)</td>
+                        <td>F (Fail)</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">Grade Point</td>
+                        <td>10</td>
+                        <td>9</td>
+                        <td>8</td>
+                        <td>7</td>
+                        <td>6</td>
+                        <td>5</td>
+                        <td>0</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
