@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary text-white fw-bold">Faculty / Exam Cell Login</div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control" value="faculty" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" value="admin123" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Sign In to Dashboard</button>
+                </form>
+                <div class="text-muted small mt-3 text-center">
+                    Demo Login: <code>faculty</code> / <code>admin123</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold">Student Consolidated Transcript Portal</div>
+            <div class="card-body p-4">
+                <form onsubmit="event.preventDefault(); window.location.href='/transcript/' + document.getElementById('rollInput').value.trim();">
+                    <div class="input-group">
+                        <input type="text" id="rollInput" class="form-control" placeholder="Roll No (e.g. 24CSE101 or 22ECE045)" required>
+                        <button class="btn btn-outline-primary" type="submit">View Transcript</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

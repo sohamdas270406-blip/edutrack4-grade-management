@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">All-Year Engineering Gradebook (Years 1–4)</h4>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success">Export CSV</a>
+        <a href="{{ url_for('add_marks') }}" class="btn btn-primary">+ Add / Update Semester Marks</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <small class="text-muted">Total Enrolled Students</small>
+            <h3 class="mb-0">{{ stats.total }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <small class="text-muted">Average Cumulative CGPA</small>
+            <h3 class="mb-0">{{ stats.avg_cgpa }} / 10.0</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <small class="text-muted">All-Clear Rate (Zero Backlogs)</small>
+            <h3 class="mb-0">{{ stats.clear_rate }}%</h3>
+        </div></div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h6 class="text-muted mb-3">Student Distribution Across Engineering Years</h6>
+        <div style="height: 180px;">
+            <canvas id="yearChart" data-counts='{{ year_counts | tojson }}'></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-5">
+    <div class="card-header bg-white py-3">
+        <form method="GET" action="{{ url_for('dashboard') }}" class="row g-2">
+            <div class="col-md-4">
+                <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search Roll No or Name...">
+            </div>
+            <div class="col-md-2">
+                <select name="year" class="form-select form-select-sm">
+                    <option value="">All Years (1–4)</option>
+                    <option value="1" {{ 'selected' if year == '1' }}>1st Year (Sem 1–2)</option>
+                    <option value="2" {{ 'selected' if year == '2' }}>2nd Year (Sem 3–4)</option>
+                    <option value="3" {{ 'selected' if year == '3' }}>3rd Year (Sem 5–6)</option>
+                    <option value="4" {{ 'selected' if year == '4' }}>4th Year (Sem 7–8)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="dept" class="form-select form-select-sm">
+                    <option value="">All Depts</option>
+                    <option value="CSE" {{ 'selected' if dept == 'CSE' }}>CSE</option>
+                    <option value="CSE-AI" {{ 'selected' if dept == 'CSE-AI' }}>CSE-AI</option>
+                    <option value="CS" {{ 'selected' if dept == 'CS' }}>CS</option>
+                    <option value="IT" {{ 'selected' if dept == 'IT' }}>IT</option>
+                    <option value="ECE" {{ 'selected' if dept == 'ECE' }}>ECE</option>
+                    <option value="EE" {{ 'selected' if dept == 'EE' }}>EE</option>
+                    <option value="ME" {{ 'selected' if dept == 'ME' }}>ME</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-dark">Filter</button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th>Year / Dept</th>
+                    <th>Semester SGPAs</th>
+                    <th>Credits</th>
+                    <th>Cumulative CGPA</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in profiles %}
+                <tr>
+                    <td><strong>{{ p.roll_no }}</strong></td>
+                    <td>{{ p.name }}<br><small class="text-muted">Batch {{ p.batch_year }}</small></td>
+                    <td>Year {{ p.current_year }} — {{ p.department }}</td>
+                    <td>
+                        {% for s in p.semesters %}
+                            <span class="badge bg-light text-dark border mb-1">Sem {{ s.semester }}: {{ s.sgpa }}</span>
+                        {% endfor %}
+                    </td>
+                    <td>{{ p.total_credits }}</td>
+                    <td><strong class="text-primary fs-6">{{ p.cgpa }}</strong></td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if p.total_backlogs == 0 else 'bg-danger' }}">
+                            {{ p.overall_status }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('transcript', roll_no=p.roll_no) }}" class="btn btn-sm btn-outline-primary">Full Transcript</a>
+                        <form action="{{ url_for('delete_student', student_id=p.student_id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete all 4-year records for this student?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No records match the selected filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const yearCanvas = document.getElementById('yearChart');
+const yearCounts = JSON.parse(yearCanvas.dataset.counts);
+
+new Chart(yearCanvas, {
+    type: 'bar',
+    data: {
+        labels: ['1st Year', '2nd Year', '3rd Year', '4th Year'],
+        datasets: [{
+            label: 'Number of Students',
+            data: yearCounts,
+            backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#6f42c1'],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+});
+</script>
+{% endblock %}
